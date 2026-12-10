@@ -104,8 +104,17 @@
 #endif
 #endif
 
+#ifdef CREALITY_LASER_PWM_PB0
+// Laser variant: spindle PWM on BL_T OUT (PB0, TIM1_CH2N, 3.3 V - buffer to 5 V externally),
+// the NOZ heater MOSFET (PA1) becomes a general aux output (M64/M65) for the laser power relay.
+#define AUXOUTPUT0_PORT         GPIOA // NOZ heater MOSFET - aux output P0 (laser power relay)
+#define AUXOUTPUT0_PIN          1
+#define AUXOUTPUT5_PORT         GPIOB // Spindle PWM, BL_T OUT
+#define AUXOUTPUT5_PIN          0
+#else
 #define AUXOUTPUT0_PORT         GPIOA // Spindle PWM
 #define AUXOUTPUT0_PIN          1
+#endif
 #define AUXOUTPUT1_PORT         GPIOC // Spindle direction
 #define AUXOUTPUT1_PIN          6
 #define AUXOUTPUT2_PORT         GPIOC // Spindle enable, FAN1
@@ -121,9 +130,15 @@
 #define SPINDLE_ENABLE_PIN      AUXOUTPUT2_PIN
 #endif
 #if DRIVER_SPINDLE_ENABLE & SPINDLE_PWM
+#ifdef CREALITY_LASER_PWM_PB0
+#define SPINDLE_PWM_PORT_BASE   GPIOB_BASE
+#define SPINDLE_PWM_PORT        AUXOUTPUT5_PORT
+#define SPINDLE_PWM_PIN         AUXOUTPUT5_PIN
+#else
 #define SPINDLE_PWM_PORT_BASE   GPIOA_BASE
 #define SPINDLE_PWM_PORT        AUXOUTPUT0_PORT
 #define SPINDLE_PWM_PIN         AUXOUTPUT0_PIN
+#endif
 #endif
 #if DRIVER_SPINDLE_ENABLE & SPINDLE_DIR
 #define SPINDLE_DIRECTION_PORT  AUXOUTPUT1_PORT

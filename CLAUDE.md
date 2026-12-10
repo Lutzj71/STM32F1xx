@@ -15,7 +15,11 @@ Praca idzie etapami: firmware → panel dotykowy → obudowa.
 - `BOARD_CREALITY_V4_2_7` (początkowo błędnie zakładano V4.2.2 – różnica: zamienione piny STEP/DIR), `board = genericSTM32F103RE`
 - `USB_SERIAL_CDC=0` – komunikacja po UART (USART1, PA9/PA10)
 - `MPG_ENABLE=2` – panel dotykowy na USART3 (PB10/PB11 = złącze LCD płyty), przełączanie znakiem 0x8B
-- PWM lasera na PA1 (MOSFET grzałki hotendu), TIM5_CH2
+- PWM lasera na PB0 (pin OUT złącza BL_T), TIM1_CH2N, przełącznik `CREALITY_LASER_PWM_PB0` w mapie
+  (2026-11-23); kroki silników wtedy na TIM2. Moduł Creality 5 W wymaga 5 V na wejściu PWM → zewnętrzny
+  bufor 74AHCT1G125 zasilany z BL_T V, 10 kΩ do masy na wejściu bufora (laser wyłączony w czasie resetu).
+- Wyjście NOZ (PA1, MOSFET grzałki) = port pomocniczy P0: przekaźnik zasilania modułu lasera, `M64 P0` /
+  `M65 P0` (przełącznik „Zasilanie” na ekranie głównym panelu). Cewka 5 V między BL_T V a Noz−, z diodą.
 - `VECT_TAB_OFFSET=0x7000` – firmware za bootloaderem Creality
 - Ustawienia domyślne przeniesione ze starego `config.h`: tryb laserowy, bazowanie najpierw X, potem Y,
   `HOMING_FORCE_SET_ORIGIN`, max S = 1000, PWM 5 kHz
@@ -27,8 +31,9 @@ albo ST-Link pod adres 0x08007000.
 
 ## Otwarte ryzyka do sprawdzenia przy pierwszym uruchomieniu
 
-- PWM lasera na PA1 jest odwrócony (open-drain, pull-up) – polaryzację ustawia się przez `$16`.
-  Sprawdzić przed podłączeniem lasera.
+- PWM na PB0 przez bufor nieodwracający: `$16=0`. Sprawdzić oscyloskopem/multimetrem (S0 → 0 V,
+  S1000 → 5 V) przed podłączeniem modułu. Sonda (PB1) nadal włączona – PB1 to też TIM1_CH3N
+  po częściowym remapie, ale kanał nie jest włączany.
 - PC7 w mapie pinów to wykrywanie karty SD na tej płycie.
 
 ## Sprzęt
