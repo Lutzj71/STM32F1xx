@@ -105,20 +105,23 @@
 #endif
 
 #ifdef CREALITY_LASER_PWM_PB0
-// Laser variant: spindle PWM on BL_T OUT (PB0, TIM1_CH2N, 3.3 V - buffer to 5 V externally),
-// the NOZ heater MOSFET (PA1) becomes a general aux output (M64/M65) for the laser power relay.
-#define AUXOUTPUT0_PORT         GPIOA // NOZ heater MOSFET - aux output P0 (laser power relay)
+// Laser variant for the laser_ctrl board (docs/laser_ctrl.md): spindle PWM on BL_T OUT
+// (PB0, TIM1_CH2N, buffered to 5 V on laser_ctrl), spindle enable on the NOZ heater MOSFET
+// (PA1), which drives the laser power relay coil. PC7 is SD card detect - not used as output.
+#define AUXOUTPUT0_PORT         GPIOA // Spindle enable, NOZ heater MOSFET -> laser power relay
 #define AUXOUTPUT0_PIN          1
 #define AUXOUTPUT5_PORT         GPIOB // Spindle PWM, BL_T OUT
 #define AUXOUTPUT5_PIN          0
+#define AUXOUTPUT1_PORT         GPIOC // Spindle direction
+#define AUXOUTPUT1_PIN          6
 #else
 #define AUXOUTPUT0_PORT         GPIOA // Spindle PWM
 #define AUXOUTPUT0_PIN          1
-#endif
 #define AUXOUTPUT1_PORT         GPIOC // Spindle direction
 #define AUXOUTPUT1_PIN          6
 #define AUXOUTPUT2_PORT         GPIOC // Spindle enable, FAN1
 #define AUXOUTPUT2_PIN          7
+#endif
 #define AUXOUTPUT3_PORT         GPIOA // Coolant flood
 #define AUXOUTPUT3_PIN          2
 #define AUXOUTPUT4_PORT         GPIOA // Coolant mist
@@ -126,8 +129,13 @@
 
 // Define driver spindle pins
 #if DRIVER_SPINDLE_ENABLE & SPINDLE_ENA
+#ifdef CREALITY_LASER_PWM_PB0
+#define SPINDLE_ENABLE_PORT     AUXOUTPUT0_PORT
+#define SPINDLE_ENABLE_PIN      AUXOUTPUT0_PIN
+#else
 #define SPINDLE_ENABLE_PORT     AUXOUTPUT2_PORT
 #define SPINDLE_ENABLE_PIN      AUXOUTPUT2_PIN
+#endif
 #endif
 #if DRIVER_SPINDLE_ENABLE & SPINDLE_PWM
 #ifdef CREALITY_LASER_PWM_PB0

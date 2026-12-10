@@ -16,10 +16,13 @@ Praca idzie etapami: firmware → panel dotykowy → obudowa.
 - `USB_SERIAL_CDC=0` – komunikacja po UART (USART1, PA9/PA10)
 - `MPG_ENABLE=2` – panel dotykowy na USART3 (PB10/PB11 = złącze LCD płyty), przełączanie znakiem 0x8B
 - PWM lasera na PB0 (pin OUT złącza BL_T), TIM1_CH2N, przełącznik `CREALITY_LASER_PWM_PB0` w mapie
-  (2026-11-23); kroki silników wtedy na TIM2. Moduł Creality 5 W wymaga 5 V na wejściu PWM → zewnętrzny
-  bufor 74AHCT1G125 zasilany z BL_T V, 10 kΩ do masy na wejściu bufora (laser wyłączony w czasie resetu).
-- Wyjście NOZ (PA1, MOSFET grzałki) = port pomocniczy P0: przekaźnik zasilania modułu lasera, `M64 P0` /
-  `M65 P0` (przełącznik „Zasilanie” na ekranie głównym panelu). Cewka 5 V między BL_T V a Noz−, z diodą.
+  (2026-11-23); kroki silników wtedy na TIM2. Moduł Creality 5 W wymaga 5 V na wejściu PWM → bufor
+  74AHCT1G125 na płytce laser_ctrl (zasilany z BL_T V, 10 kΩ do masy na wejściu – laser wyłączony w czasie resetu).
+- Spindle enable na wyjściu NOZ (PA1, MOSFET grzałki, push-pull, aktywny wysoki) → cewka przekaźnika 24 V
+  na laser_ctrl, który podaje +24 V na głowicę. M3/M4 włącza, M5 wyłącza (2026-12-10). PC7 (detekcja SD)
+  nie jest już używany. Portu pomocniczego P0 (`M64`/`M65`) nie ma.
+- Płytka laser_ctrl (bufor PWM + przekaźnik, KiCad w `C:\Users\LukaszJ\Documents\KiCad\laser_ctrl\`):
+  `docs/laser_ctrl.md` – połączenia, obwód, procedura testu.
 - `VECT_TAB_OFFSET=0x7000` – firmware za bootloaderem Creality
 - Ustawienia domyślne przeniesione ze starego `config.h`: tryb laserowy, bazowanie najpierw X, potem Y,
   `HOMING_FORCE_SET_ORIGIN`, max S = 1000, PWM 5 kHz
@@ -27,16 +30,18 @@ Praca idzie etapami: firmware → panel dotykowy → obudowa.
 Wgrywanie: skopiować `.pio/build/CREALITY_V427_LASER/firmware.bin` na kartę SD (za każdym razem pod nową nazwą)
 albo ST-Link pod adres 0x08007000.
 
-**Stan: kompiluje się, nie było testowane na sprzęcie.**
-
-**Płytka laser_ctrl (PWM na PB0, enable przekaźnika na PA1) – wymagania wobec mapy pinów: `docs/laser_ctrl.md`. Obecna mapa jej nie obsługuje.**
+**Stan: kompiluje się, nie było testowane na sprzęcie. Mapa pinów obsługuje płytkę laser_ctrl (od 2026-12-10).**
 
 ## Otwarte ryzyka do sprawdzenia przy pierwszym uruchomieniu
 
 - PWM na PB0 przez bufor nieodwracający: `$16=0`. Sprawdzić oscyloskopem/multimetrem (S0 → 0 V,
   S1000 → 5 V) przed podłączeniem modułu. Sonda (PB1) nadal włączona – PB1 to też TIM1_CH3N
   po częściowym remapie, ale kanał nie jest włączany.
-- PC7 w mapie pinów to wykrywanie karty SD na tej płycie.
+- Enable na PA1: `$16` bit 0 = 0 (nieodwrócony). Test wg `docs/laser_ctrl.md` (M3 S0 → klik przekaźnika).
+- Przekaźnik ma ok. 10 ms bezwładności. `$394` (opóźnienie po włączeniu wrzeciona) przyjmuje tylko 0 albo
+  500–20000 ms – zamiast tego `G4 P0.05` w nagłówku G-code albo `$394=500`.
+- Kolejność pinów złącza BL_T (G-V-IN-G-OUT) do sprawdzenia miernikiem.
+- PC7 w mapie pinów to wykrywanie karty SD na tej płycie (w wariancie laserowym nieużywany).
 
 ## Sprzęt
 
@@ -61,6 +66,7 @@ albo ST-Link pod adres 0x08007000.
   Łącze: UART0 panelu (CN2, GPIO37/38) ↔ USART3 tej płyty (PB10/PB11), 115200.
   Do sprawdzenia po stronie grblHAL: czy przy `MPG_ENABLE=2` raport statusu zawiera pole `MPG:`
   i czy płyta odpowiada na USART3 poza trybem MPG.
+  Zmiana sterowania przekaźnikiem (M64 P0 → M3/M5) do przeniesienia do panelu: `docs/panel_laser_ctrl.md`.
 - Obudowy: `..\laser_enclosure` – https://github.com/Lutzj71/laser_enclosure (kontekst w jego `CLAUDE.md`).
 
 ## Powiązane materiały

@@ -39,7 +39,11 @@ https://claude.ai/artifact/Ka3D8qEj7a4vFdG3rB2uKq
 
 ## Wymagania wobec firmware (grblHAL, env `CREALITY_V427_LASER`)
 
-Obecna mapa `boards/creality_v4.2.x_map.h` **nie pasuje** (stan na commit 45bd4d2):
+**Zrealizowane 2026-12-10:** mapa obsługuje laser_ctrl (PWM na PB0 przez TIM1_CH2N, enable na PA1,
+PC7 nieużywany). Opóźnienie po włączeniu: `$394` przyjmuje tylko 0 albo 500–20000 ms. Zmiany po stronie
+panelu opisuje `docs/panel_laser_ctrl.md`. Tabela poniżej pokazuje stan sprzed zmian.
+
+Mapa `boards/creality_v4.2.x_map.h` w stanie na commit 45bd4d2 **nie pasowała**:
 
 | Funkcja | Teraz | Potrzebne dla laser_ctrl |
 |---|---|---|
