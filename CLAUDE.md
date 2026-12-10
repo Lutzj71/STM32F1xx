@@ -25,6 +25,8 @@ albo ST-Link pod adres 0x08007000.
 
 **Stan: kompiluje się, nie było testowane na sprzęcie.**
 
+**Płytka laser_ctrl (PWM na PB0, enable przekaźnika na PA1) – wymagania wobec mapy pinów: `docs/laser_ctrl.md`. Obecna mapa jej nie obsługuje.**
+
 ## Otwarte ryzyka do sprawdzenia przy pierwszym uruchomieniu
 
 - PWM lasera na PA1 jest odwrócony (open-drain, pull-up) – polaryzację ustawia się przez `$16`.
