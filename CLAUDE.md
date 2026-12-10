@@ -29,6 +29,8 @@ albo ST-Link pod adres 0x08007000.
 
 **Stan: kompiluje się, nie było testowane na sprzęcie.**
 
+**Płytka laser_ctrl (PWM na PB0, enable przekaźnika na PA1) – wymagania wobec mapy pinów: `docs/laser_ctrl.md`. Obecna mapa jej nie obsługuje.**
+
 ## Otwarte ryzyka do sprawdzenia przy pierwszym uruchomieniu
 
 - PWM na PB0 przez bufor nieodwracający: `$16=0`. Sprawdzić oscyloskopem/multimetrem (S0 → 0 V,
