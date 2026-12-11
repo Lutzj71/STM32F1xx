@@ -37,6 +37,41 @@ https://claude.ai/artifact/Ka3D8qEj7a4vFdG3rB2uKq
 - LED: D2 zielona +5V (R5 1 kΩ), D3 czerwona +24V_LASER (R6 10 kΩ), D4 żółta PWM_OUT (R7 2,2 kΩ).
 - Polaryzacja: PWM nieodwrócony (wysoki na PB0 = laser świeci), U1 nie odwraca.
 
+## Błąd: R2 10 kΩ za mały – PWM nie dochodzi do bufora (test 2026-12-11)
+
+Objaw: przekaźnik działa (M3 S0 → klik, D3 świeci), ale przy `M3 S500`/`S1000` D4 nie świeci i na J4
+nie ma PWM.
+
+Pomiary (grblHAL w trybie wrzeciona `$32=0`, `M3 S1000`, czyli PB0 stale wysoki):
+
+| Obciążenie pinu 5 (OUT) złącza BLTouch | Napięcie na pinie 5 |
+|---|---|
+| brak | 3,1 V |
+| laser_ctrl (J3) | 0,55 V |
+| sam rezystor 10 kΩ do pinu 4 (G) | 0,55 V |
+| rezystancja J3 pin 2 – GND, laser_ctrl bez zasilania | ok. 10 kΩ (R1 + R2, bez zwarcia) |
+
+Wniosek: **płyta Creality V4.2.7 ma między PB0 a pinem OUT złącza BLTouch rezystor szeregowy ok. 47 kΩ**
+(z pomiaru 10 kΩ × (3,1 / 0,55 − 1) ≈ 46 kΩ). Wyjście jest przewidziane dla wejścia serwa BLTouch o wysokiej
+impedancji. Z R2 = 10 kΩ powstaje dzielnik: 0,55 V jest poniżej progu V_IH = 2,0 V bufora 74AHCT1G125.
+Firmware, przypisanie pinów, kolejność pinów złącza (G-V-IN-G-OUT, potwierdzona pomiarem: 0 / 5 / 3,0 / 0 V
+i OUT) i sama płytka są poprawne.
+
+Poprawka: **R2 → 1 MΩ** (dopuszczalne 470 kΩ). Szczegóły:
+- napięcie na wejściu U1 przy stanie wysokim: ok. 3,1 V × 1 M / 1,047 M ≈ 2,96 V (przy 470 kΩ ok. 2,8 V);
+- stała czasowa 47 kΩ × ok. 50 pF (kabel + wejście) ≈ 2,4 µs, a okres PWM przy 5 kHz to 200 µs, więc
+  przebieg pozostaje prostokątny;
+- pull-down nadal utrzymuje laser wyłączony, gdy PB0 pływa (start, bootloader).
+
+Mostkowanie rezystora 47 kΩ na płycie Creality odradzane – pin MCU traciłby ochronę.
+**Do naniesienia w projekcie KiCad** (`C:\Users\LukaszJ\Documents\KiCad\laser_ctrl\`): wartość R2 w schemacie i BOM.
+Do zrobienia po wymianie R2: powtórzyć test (S1000 → ok. 5 V na J4 pin 3, S500 → ok. 2,5 V średnio, S0 → 0 V),
+potem PWM w trybie laserowym (`$32=1`) podczas ruchu.
+
+Uwaga do testów w trybie laserowym (`$32=1`), **do potwierdzenia**: grbl prawdopodobnie trzyma PWM na 0,
+gdy komenda nie zawiera ruchu z podanymi osiami. Wtedy samo `M3 S500` bez ruchu daje 0 V na PB0, choć raport
+pokazuje `FS:…,500` i `A:S`. Statyczne pomiary napięcia robić w trybie wrzeciona (`$32=0`), potem przywrócić `$32=1`.
+
 ## Wymagania wobec firmware (grblHAL, env `CREALITY_V427_LASER`)
 
 **Zrealizowane 2026-12-10:** mapa obsługuje laser_ctrl (PWM na PB0 przez TIM1_CH2N, enable na PA1,
