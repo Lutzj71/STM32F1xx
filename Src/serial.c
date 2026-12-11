@@ -808,7 +808,7 @@ static const io_stream_t *serial1Init (uint32_t baud_rate)
 
         GPIO_InitStructure.Pin = (1<<UART1_RX_PIN);
         GPIO_InitStructure.Mode = GPIO_MODE_INPUT;
-        GPIO_InitStructure.Pull = GPIO_NOPULL;
+        GPIO_InitStructure.Pull = GPIO_PULLUP; // idle high: an unconnected pendant/panel must not inject noise as realtime commands
         HAL_GPIO_Init(UART1_RX_PORT, &GPIO_InitStructure);
 
         HAL_NVIC_SetPriority(UART1_IRQ, 1, 0);

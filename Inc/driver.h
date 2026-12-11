@@ -260,7 +260,7 @@
 #define I2C_PORT 2
 #endif
 
-#if SDCARD_ENABLE && !defined(SD_CS_PORT)
+#if SDCARD_ENABLE && !defined(SD_CS_PORT) && !SDCARD_SDIO
 #error SD card plugin not supported!
 #endif
 

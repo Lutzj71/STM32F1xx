@@ -14,7 +14,7 @@
 
 #include "driver.h"
 
-#if SDCARD_ENABLE
+#if SDCARD_ENABLE && !SDCARD_SDIO
 
 #include <stdint.h>
 #include <stdbool.h>

@@ -1382,6 +1382,12 @@ static uint_fast16_t valueSetAtomic (volatile uint_fast16_t *ptr, uint_fast16_t 
    return prev;
 }
 
+// Full MCU reset: restarts through the boot loader (on Creality boards it then flashes a new .bin from the SD card)
+static void driverReboot (void)
+{
+    NVIC_SystemReset();
+}
+
 static uint32_t getElapsedTicks (void)
 {
     return uwTick;
@@ -1830,7 +1836,9 @@ static bool driver_setup (settings_t *settings)
 
 #if SDCARD_ENABLE
 
+#ifdef SD_CS_PORT
     BITBAND_PERI(SD_CS_PORT->ODR, SD_CS_PIN) = 1;
+#endif
 
     sdcard_init();
 
@@ -1885,6 +1893,13 @@ bool driver_init (void)
     hal.info = "STM32F103RC";
 #endif
     hal.driver_version = "261104";
+#ifdef CREALITY_LASER_CTRL
+#ifdef FW_BUILD_STAMP
+    hal.driver_options = "BUILD=" FW_BUILD_STAMP; // set by tools/build_stamp.py; lets the panel check that a firmware update took effect ($I)
+#else
+    hal.driver_options = "BUILD=" __DATE__ " " __TIME__;
+#endif
+#endif
     hal.driver_url = GRBL_URL "/STM32F1xx";
 #ifdef BOARD_NAME
     hal.board = BOARD_NAME;
@@ -1983,6 +1998,7 @@ bool driver_init (void)
     hal.clear_bits_atomic = bitsClearAtomic;
     hal.set_value_atomic = valueSetAtomic;
     hal.get_elapsed_ticks = getElapsedTicks;
+    hal.reboot = driverReboot;
     hal.enumerate_pins = enumeratePins;
     hal.periph_port.register_pin = registerPeriphPin;
     hal.periph_port.set_pin_description = setPeriphPinDescription;

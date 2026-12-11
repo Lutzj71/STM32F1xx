@@ -113,8 +113,13 @@
 #define AUXOUTPUT0_PIN          1
 #define AUXOUTPUT5_PORT         GPIOB // Spindle PWM, BLTouch connector pin 5 (OUT)
 #define AUXOUTPUT5_PIN          1
-#define AUXOUTPUT1_PORT         GPIOC // Spindle direction
-#define AUXOUTPUT1_PIN          6
+// No spindle direction output (SPINDLE0_ENABLE=SPINDLE_PWM0_NODIR): PC6 is also aux input 0.
+#if SDCARD_ENABLE
+// On-board microSD slot on the SDIO bus (Src/diskio_sdio.c), used for firmware updates from the panel:
+// D0-D3 = PC8-PC11, CK = PC12, CMD = PD2. 1-bit bus, only D0 is driven; D1-D3 are inputs with pull-up.
+// Card detect (PC7) is not read: the card is mounted at startup or with $FM.
+#define SDCARD_SDIO             1
+#endif
 #else
 #define AUXOUTPUT0_PORT         GPIOA // Spindle PWM
 #define AUXOUTPUT0_PIN          1

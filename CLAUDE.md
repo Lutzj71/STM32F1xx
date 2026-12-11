@@ -20,20 +20,29 @@ Praca idzie etapami: firmware → panel dotykowy → obudowa.
   (`PROBE_ENABLE=0`), PB0 wolny. Moduł Creality 5 W wymaga 5 V na wejściu PWM → bufor 74AHCT1G125 na
   płytce laser_ctrl (zasilany z BL_T V, R2 1 MΩ do masy na wejściu – laser wyłączony w czasie resetu).
 - Spindle enable na wyjściu NOZ (PA1, MOSFET grzałki, push-pull, aktywny wysoki) → cewka przekaźnika 24 V
-  na laser_ctrl, który podaje +24 V na głowicę. M3/M4 włącza, M5 wyłącza (2026-12-10). PC7 (detekcja SD)
-  nie jest już używany. Portu pomocniczego P0 (`M64`/`M65`) nie ma.
+  na laser_ctrl, który podaje +24 V na głowicę. M3/M4 włącza, M5 wyłącza (2026-12-10). Kierunku wrzeciona
+  nie ma (`SPINDLE0_ENABLE=SPINDLE_PWM0_NODIR`, PC6 to tylko wejście pomocnicze 0). Portu P0 (`M64`/`M65`) nie ma.
 - Płytka laser_ctrl (bufor PWM + przekaźnik, KiCad w `C:\Users\LukaszJ\Documents\KiCad\laser_ctrl\`):
   `docs/laser_ctrl.md` – połączenia, obwód, procedura testu.
 - `VECT_TAB_OFFSET=0x7000` – firmware za bootloaderem Creality
-- Ustawienia domyślne przeniesione ze starego `config.h`: tryb laserowy, bazowanie najpierw X, potem Y,
-  `HOMING_FORCE_SET_ORIGIN`, max S = 1000, PWM 5 kHz
+- Karta SD płyty na **SDIO** (`Src/diskio_sdio.c`, 1 bit: PC8 D0, PC12 CK, PD2 CMD; PC7 detekcja nieczytana),
+  wtyczka `sdcard` z YMODEM, `$REBOOT` (pełny reset), `$FD`, montowanie przy starcie (`$650=1`). Służy do
+  aktualizacji firmware z panelu: `docs/panel_board_update.md` (sekwencja, zachowanie bootloadera Creality).
+- **Ustawienia (NVS) pod 0x0807E000**, skrypt `STM32F103RETX_CREALITY_FLASH.ld` – bootloader Creality kasuje
+  flash za końcem dużego obrazu (zniszczył ustawienia pod 0x0803F000) i trzyma swój zapis w ostatnich 4 KB.
+- `$I` pokazuje czas budowania: `[DRIVER OPTIONS:BUILD=...]` (`tools/build_stamp.py`).
+- `$5=7` domyślnie (otwarte wejście Z-min PA7 odwrócone jak X i Y, bez fałszywego `Pn:Z`).
+- Ustawienia domyślne = kopia `$$` z panelu (2026-12-11): tryb laserowy, bazowanie X potem Y, max S = 1000,
+  PWM 5 kHz, `$22=13` (decyzja 2026-12-11), `$100=1619` kr/mm dla X (potwierdzone przez użytkownika, Y ma 100).
 
-Wgrywanie: skopiować `.pio/build/CREALITY_V427_LASER/firmware.bin` na kartę SD (za każdym razem pod nową nazwą)
-albo ST-Link pod adres 0x08007000.
+Wgrywanie: skopiować `.pio/build/CREALITY_V427_LASER/firmware.bin` na kartę SD pod nową nazwą, jako jedyny plik
+`.bin` (stare usunąć), i zrestartować płytę (`$REBOOT` wystarczy; uwaga: przy podłączonym USB odłączenie 24 V
+nie resetuje procesora). Albo przez YMODEM: `tools/ymodem_send.ps1` + `$REBOOT`. Albo ST-Link pod 0x08007000.
 
 **Stan (2026-12-11): interfejs lasera przetestowany na płycie, bez głowicy** – PWM na PB1 (5 V za buforem,
 proporcjonalny do S), przekaźnik na PA1 (M3/M4/M5), `$16=0`, test `tools/sd/test_laser_pwm.nc` z panelu
-przeszedł. Ustawienia zachowują się przy wgrywaniu nowego firmware.
+przeszedł. Aktualizacja przez YMODEM + `$REBOOT` sprawdzona z komputera (6 razy; od przeniesienia NVS ustawienia zostają);
+z panelu (USART3, MPG) jeszcze nie.
 
 ## Otwarte ryzyka i wnioski z uruchomienia
 
@@ -42,11 +51,8 @@ przeszedł. Ustawienia zachowują się przy wgrywaniu nowego firmware.
 - Przekaźnik ma ok. 10 ms bezwładności. `$394` (opóźnienie po włączeniu wrzeciona) przyjmuje tylko 0 albo
   500–20000 ms – zamiast tego `G4 P0.05` w nagłówku G-code albo `$394=500`.
 - Kolejność pinów złącza BL_T: G-V-IN-G-OUT (potwierdzona), IN = PB0, OUT = PB1.
-- `Pn:Z` w raporcie: wejście krańcówki Z (PA7) aktywne, choć osi Z nie ma – do sprawdzenia.
-- PC6 w mapie jest jednocześnie wejściem pomocniczym 0 (drzwi) i wyjściem kierunku wrzeciona – konflikt
-  odziedziczony z oryginalnej mapy, do uporządkowania.
 - Po resecie płyty panel przejmuje sterowanie (`MPG:1`); komendy z USB są wtedy ignorowane.
-- PC7 w mapie pinów to wykrywanie karty SD na tej płycie (w wariancie laserowym nieużywany).
+- Bez panelu wejście RX USART3 wisiało w powietrzu (płyta startowała w `Hold`) – jest teraz podciągnięcie (2026-12-11).
 
 ## Sprzęt
 
