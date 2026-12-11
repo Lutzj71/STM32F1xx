@@ -104,14 +104,15 @@
 #endif
 #endif
 
-#ifdef CREALITY_LASER_PWM_PB0
-// Laser variant for the laser_ctrl board (docs/laser_ctrl.md): spindle PWM on BL_T OUT
-// (PB0, TIM1_CH2N, buffered to 5 V on laser_ctrl), spindle enable on the NOZ heater MOSFET
-// (PA1), which drives the laser power relay coil. PC7 is SD card detect - not used as output.
+#ifdef CREALITY_LASER_CTRL
+// Laser variant for the laser_ctrl board (docs/laser_ctrl.md): spindle PWM on the BLTouch
+// connector pin 5 "OUT" = PB1 (TIM3_CH4, wired directly, buffered to 5 V on laser_ctrl; pin 3
+// "IN" is PB0), spindle enable on the NOZ heater MOSFET (PA1), which drives the laser power
+// relay coil. PC7 is SD card detect - not used as output. No probe (PB1 is taken).
 #define AUXOUTPUT0_PORT         GPIOA // Spindle enable, NOZ heater MOSFET -> laser power relay
 #define AUXOUTPUT0_PIN          1
-#define AUXOUTPUT5_PORT         GPIOB // Spindle PWM, BL_T OUT
-#define AUXOUTPUT5_PIN          0
+#define AUXOUTPUT5_PORT         GPIOB // Spindle PWM, BLTouch connector pin 5 (OUT)
+#define AUXOUTPUT5_PIN          1
 #define AUXOUTPUT1_PORT         GPIOC // Spindle direction
 #define AUXOUTPUT1_PIN          6
 #else
@@ -129,7 +130,7 @@
 
 // Define driver spindle pins
 #if DRIVER_SPINDLE_ENABLE & SPINDLE_ENA
-#ifdef CREALITY_LASER_PWM_PB0
+#ifdef CREALITY_LASER_CTRL
 #define SPINDLE_ENABLE_PORT     AUXOUTPUT0_PORT
 #define SPINDLE_ENABLE_PIN      AUXOUTPUT0_PIN
 #else
@@ -138,7 +139,7 @@
 #endif
 #endif
 #if DRIVER_SPINDLE_ENABLE & SPINDLE_PWM
-#ifdef CREALITY_LASER_PWM_PB0
+#ifdef CREALITY_LASER_CTRL
 #define SPINDLE_PWM_PORT_BASE   GPIOB_BASE
 #define SPINDLE_PWM_PORT        AUXOUTPUT5_PORT
 #define SPINDLE_PWM_PIN         AUXOUTPUT5_PIN
@@ -167,8 +168,10 @@
 #define AUXINPUT0_PIN           6
 #define AUXINPUT1_PORT          GPIOB
 #define AUXINPUT1_PIN           2
+#ifndef CREALITY_LASER_CTRL // PB1 is the laser PWM output there
 #define AUXINPUT2_PORT          GPIOB // Probe
 #define AUXINPUT2_PIN           1
+#endif
 #define AUXINPUT3_PORT          GPIOB // Reset/EStop
 #define AUXINPUT3_PIN           15
 #define AUXINPUT4_PORT          GPIOB // Feed hold

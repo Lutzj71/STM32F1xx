@@ -15,9 +15,10 @@ Praca idzie etapami: firmware → panel dotykowy → obudowa.
 - `BOARD_CREALITY_V4_2_7` (początkowo błędnie zakładano V4.2.2 – różnica: zamienione piny STEP/DIR), `board = genericSTM32F103RE`
 - `USB_SERIAL_CDC=0` – komunikacja po UART (USART1, PA9/PA10)
 - `MPG_ENABLE=2` – panel dotykowy na USART3 (PB10/PB11 = złącze LCD płyty), przełączanie znakiem 0x8B
-- PWM lasera na PB0 (pin OUT złącza BL_T), TIM1_CH2N, przełącznik `CREALITY_LASER_PWM_PB0` w mapie
-  (2026-11-23); kroki silników wtedy na TIM2. Moduł Creality 5 W wymaga 5 V na wejściu PWM → bufor
-  74AHCT1G125 na płytce laser_ctrl (zasilany z BL_T V, 10 kΩ do masy na wejściu – laser wyłączony w czasie resetu).
+- PWM lasera na **PB1 = pin 5 (OUT) złącza BL_T**, TIM3_CH4, przełącznik `CREALITY_LASER_CTRL` w mapie
+  (2026-12-11; wcześniej błędnie PB0 – PB0 to pin 3 „IN”); kroki silników na TIM2. Sonda wyłączona
+  (`PROBE_ENABLE=0`), PB0 wolny. Moduł Creality 5 W wymaga 5 V na wejściu PWM → bufor 74AHCT1G125 na
+  płytce laser_ctrl (zasilany z BL_T V, R2 1 MΩ do masy na wejściu – laser wyłączony w czasie resetu).
 - Spindle enable na wyjściu NOZ (PA1, MOSFET grzałki, push-pull, aktywny wysoki) → cewka przekaźnika 24 V
   na laser_ctrl, który podaje +24 V na głowicę. M3/M4 włącza, M5 wyłącza (2026-12-10). PC7 (detekcja SD)
   nie jest już używany. Portu pomocniczego P0 (`M64`/`M65`) nie ma.
@@ -30,17 +31,21 @@ Praca idzie etapami: firmware → panel dotykowy → obudowa.
 Wgrywanie: skopiować `.pio/build/CREALITY_V427_LASER/firmware.bin` na kartę SD (za każdym razem pod nową nazwą)
 albo ST-Link pod adres 0x08007000.
 
-**Stan: kompiluje się, nie było testowane na sprzęcie. Mapa pinów obsługuje płytkę laser_ctrl (od 2026-12-10).**
+**Stan (2026-12-11): interfejs lasera przetestowany na płycie, bez głowicy** – PWM na PB1 (5 V za buforem,
+proporcjonalny do S), przekaźnik na PA1 (M3/M4/M5), `$16=0`, test `tools/sd/test_laser_pwm.nc` z panelu
+przeszedł. Ustawienia zachowują się przy wgrywaniu nowego firmware.
 
-## Otwarte ryzyka do sprawdzenia przy pierwszym uruchomieniu
+## Otwarte ryzyka i wnioski z uruchomienia
 
-- PWM na PB0 przez bufor nieodwracający: `$16=0`. Sprawdzić oscyloskopem/multimetrem (S0 → 0 V,
-  S1000 → 5 V) przed podłączeniem modułu. Sonda (PB1) nadal włączona – PB1 to też TIM1_CH3N
-  po częściowym remapie, ale kanał nie jest włączany.
-- Enable na PA1: `$16` bit 0 = 0 (nieodwrócony). Test wg `docs/laser_ctrl.md` (M3 S0 → klik przekaźnika).
+- **M3 w trybie laserowym świeci także na postoju** (`G4` po ruchu → PWM zostaje na ostatnim S).
+  Do wypalania używać M4. Szczegóły: `docs/laser_ctrl.md`.
 - Przekaźnik ma ok. 10 ms bezwładności. `$394` (opóźnienie po włączeniu wrzeciona) przyjmuje tylko 0 albo
   500–20000 ms – zamiast tego `G4 P0.05` w nagłówku G-code albo `$394=500`.
-- Kolejność pinów złącza BL_T (G-V-IN-G-OUT) do sprawdzenia miernikiem.
+- Kolejność pinów złącza BL_T: G-V-IN-G-OUT (potwierdzona), IN = PB0, OUT = PB1.
+- `Pn:Z` w raporcie: wejście krańcówki Z (PA7) aktywne, choć osi Z nie ma – do sprawdzenia.
+- PC6 w mapie jest jednocześnie wejściem pomocniczym 0 (drzwi) i wyjściem kierunku wrzeciona – konflikt
+  odziedziczony z oryginalnej mapy, do uporządkowania.
+- Po resecie płyty panel przejmuje sterowanie (`MPG:1`); komendy z USB są wtedy ignorowane.
 - PC7 w mapie pinów to wykrywanie karty SD na tej płycie (w wariancie laserowym nieużywany).
 
 ## Sprzęt

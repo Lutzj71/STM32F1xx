@@ -7,11 +7,12 @@ laser_ctrl, opis w `..\STM32F1xx\docs\laser_ctrl.md`.
 
 | | Do 2026-12-10 (commit b9303e0) | Teraz |
 |---|---|---|
-| PWM lasera | PB0 (BL_T OUT) | PB0, bez zmian |
+| PWM lasera | PB0 (zakładany pin 5 BL_T) | PB1 = pin 5 (OUT) złącza BL_T (2026-12-11) |
 | Przekaźnik zasilania głowicy (wyjście NOZ, PA1) | port pomocniczy P0: `M64 P0` / `M65 P0` | **spindle enable**: `M3`/`M4` włącza, `M5` wyłącza |
 | Port pomocniczy P0 | jest | **nie ma**. `M64 P0` / `M65 P0` kończą się błędem |
 
-Przekaźnik (Finder 34.51, cewka 24 V) ma ok. 10 ms bezwładności. Nic tego nie było testowane na sprzęcie.
+Przekaźnik (Finder 34.51, cewka 24 V) ma ok. 10 ms bezwładności. Przetestowane na płycie 2026-12-11 (bez głowicy):
+przekaźnik i PWM działają. W trybie laserowym `M3` świeci także na postoju (`G4` po ruchu), `M4` nie.
 
 ## Co trzeba zmienić w panelu
 
