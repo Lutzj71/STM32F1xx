@@ -57,7 +57,7 @@ impedancji. Z R2 = 10 kΩ powstaje dzielnik: 0,55 V jest poniżej progu V_IH = 2
 Firmware, przypisanie pinów, kolejność pinów złącza (G-V-IN-G-OUT, potwierdzona pomiarem: 0 / 5 / 3,0 / 0 V
 i OUT) i sama płytka są poprawne.
 
-Poprawka: **R2 → 1 MΩ** (dopuszczalne 470 kΩ). Szczegóły:
+Poprawka: **R2 → 1 MΩ** (dopuszczalne 470 kΩ). **Wymiana na płytce zrobiona 2026-12-11 – PWM działa.** Szczegóły:
 - napięcie na wejściu U1 przy stanie wysokim: ok. 3,1 V × 1 M / 1,047 M ≈ 2,96 V (przy 470 kΩ ok. 2,8 V);
 - stała czasowa 47 kΩ × ok. 50 pF (kabel + wejście) ≈ 2,4 µs, a okres PWM przy 5 kHz to 200 µs, więc
   przebieg pozostaje prostokątny;
