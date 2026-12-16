@@ -1,0 +1,15 @@
+diff --git a/stream.c b/stream.c
+index 3253451..3fa281d 100644
+--- a/stream.c
++++ b/stream.c
+@@ -834,6 +834,10 @@ FLASHMEM bool stream_mpg_enable (bool on)
+             hal.stream.read = mpg.stream.read;
+             mpg.stream.disable_rx(false);
+             mpg.write_char = mpg.stream.set_enqueue_rt_handler(hal.stream.set_enqueue_rt_handler(NULL));
++            // Input now comes from the MPG port, so anything that redirects realtime character handling
++            // (YMODEM upload, tool change ack, streaming from file) must act on that port, not the disabled one.
++            // Restored together with the rest of hal.stream when MPG mode is switched off.
++            hal.stream.set_enqueue_rt_handler = mpg.stream.set_enqueue_rt_handler;
+             if(mpg.flags.is_mpg_tx) {
+                 hal.stream.write = mpg.stream.write;
+                 hal.stream.write_n = mpg.stream.write_n;

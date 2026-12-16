@@ -33,7 +33,7 @@ Praca idzie etapami: firmware → panel dotykowy → obudowa.
 - `$I` pokazuje czas budowania: `[DRIVER OPTIONS:BUILD=...]` (`tools/build_stamp.py`).
 - `$5=7` domyślnie (otwarte wejście Z-min PA7 odwrócone jak X i Y, bez fałszywego `Pn:Z`).
 - Ustawienia domyślne = kopia `$$` z panelu (2026-12-11): tryb laserowy, bazowanie X potem Y, max S = 1000,
-  PWM 5 kHz, `$22=13` (decyzja 2026-12-11), `$100=1619` kr/mm dla X (potwierdzone przez użytkownika, Y ma 100).
+  PWM 5 kHz, `$22=1` (decyzja 2026-12-16: start w Idle, aktualizacja z panelu bez bazowania; 13 wymagało `$H` po każdym restarcie), `$100=1619` kr/mm dla X (potwierdzone przez użytkownika, Y ma 100).
 
 Wgrywanie: skopiować `.pio/build/CREALITY_V427_LASER/firmware.bin` na kartę SD pod nową nazwą, jako jedyny plik
 `.bin` (stare usunąć), i zrestartować płytę (`$REBOOT` wystarczy; uwaga: przy podłączonym USB odłączenie 24 V
@@ -42,7 +42,7 @@ nie resetuje procesora). Albo przez YMODEM: `tools/ymodem_send.ps1` + `$REBOOT`.
 **Stan (2026-12-11): interfejs lasera przetestowany na płycie, bez głowicy** – PWM na PB1 (5 V za buforem,
 proporcjonalny do S), przekaźnik na PA1 (M3/M4/M5), `$16=0`, test `tools/sd/test_laser_pwm.nc` z panelu
 przeszedł. Aktualizacja przez YMODEM + `$REBOOT` sprawdzona z komputera (6 razy; od przeniesienia NVS ustawienia zostają);
-z panelu (USART3, MPG) jeszcze nie.
+Z panelu przez stronę www (USART3, MPG): sprawdzone 2026-12-16, 3 aktualizacje z rzędu; wymaga łatki `patches/grbl-mpg-rt-handler.patch` w rdzeniu (submoduł `grbl`).
 
 ## Otwarte ryzyka i wnioski z uruchomienia
 

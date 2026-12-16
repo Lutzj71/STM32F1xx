@@ -60,7 +60,7 @@ tak jak teraz.
   przez panel (`grbl_settings.txt`). Decyzje użytkownika (2026-12-11):
   - `$5=7`, a nie 3 z kopii: otwarte wejście Z-min odwrócone, bez fałszywego `Pn:Z`;
   - `$100=1619` kr/mm dla X przy `$101=100` dla Y – potwierdzone przez użytkownika (2026-12-11), poprawne;
-  - `$22=13`, a nie 1 z kopii: bazowanie wymagane po starcie i zero maszyny na krańcówkach.
+  - `$22=1` jak w kopii (decyzja 2026-12-16; wcześniej na chwilę 13, co wymusza `$H` przed aktualizacją z panelu).
 - **`$720` (szybkość portu MPG)** w kopii ma wartość 0 = 38400, choć łącze działa na 115200. Nie wpisano tego
   jako wartości domyślnej. Warto sprawdzić, czy `$720` w ogóle działa na tym porcie (`stream_mpg_set_baud`)
   i skąd wzięło się 0. Panel nie wysyła `$720` przy przywracaniu ustawień.
@@ -140,7 +140,25 @@ sprawdzone – pierwszy test panelu.
 ### Inne
 
 - `$5`, `$100`, `$22`: płyta po zmianie układu flasha ma ustawienia domyślne z `platformio.ini` (`$5=7`,
-  `$100=1619`, `$650=1`; `$22=13`). Wszystkie trzy potwierdzone przez użytkownika 2026-12-11 (`$22` zmienione z 1 na 13).
+  `$100=1619`, `$22=1`, `$650=1`), potwierdzone przez użytkownika.
 - `$720` po przywróceniu ustawień domyślnych = 1; nie badane.
 - Ustawienia trzeba będzie odtworzyć z kopii panelu, jeśli różnią się od domyślnych (przesunięcia `G92`/WCO
   też zostały wyzerowane).
+
+### Aktualizacja z panelu przez stronę www – sprawdzona (2026-12-16)
+
+Panel (`http://192.168.0.199/`, sekcja „Firmware płyty”): wybór pliku → POST `/board` → panel usuwa stare `.bin`,
+wysyła YMODEM po USART3 (ok. 20 s), `$REBOOT`, bootloader wgrywa (ok. 12 s), panel porównuje `BUILD=`. Trzy
+aktualizacje z rzędu przeszły, ustawienia płyty zostają. Warunki panelu: płyta w stanie `Idle`, sterowanie z panelu
+(`mpg:1`), karta SD w płycie.
+
+- **Poprawka w rdzeniu** (`patches/grbl-mpg-rt-handler.patch`, patrz `patches/README.md`): w trybie MPG
+  `hal.stream.set_enqueue_rt_handler` wskazywał nieaktywny USART1, więc wtyczka YMODEM nie widziała bajtów z USART3.
+  Bez niej aktualizacja z panelu nie działa, mimo że z USB (USART1) działała od początku. Po zmianie rdzenia/submodułu
+  nałożyć łatkę ponownie.
+- Wcześniejsze próby z poprawką, ale bez skutku (3 próby 13:45–14:10), pozostały niewyjaśnione po stronie płyty: log
+  panelu nie pokazywał żadnego bajtu po pakiecie 0. Po zrestartowaniu płyty i przełączeniu sterowania przeszło od razu;
+  kod płyty między próbami się nie zmienił (poza tymczasową diagnostyką, już usuniętą).
+- **Przy `$22=13` aktualizacja wymaga bazowania** (nie dotyczy `$22=1`, wybranego 2026-12-16): po restarcie płyta jest w Alarmie 11, `$X` daje `error:46`,
+  a `$FD` i panel wymagają `Idle`. Alternatywa: `$22=77` (z bitem „override locks”, `$X` działa).
+- Pole `[DRIVER OPTIONS:BUILD=…]` z `$I` panel czyta jako „Wersja przed/po”.
